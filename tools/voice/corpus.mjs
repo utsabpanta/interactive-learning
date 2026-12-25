@@ -1,6 +1,6 @@
 // Lists every line the app can say, and the clips needed for them. Usage: node corpus.mjs [rounds] > clips.json
 import { SKILLS } from '../../js/engine.js';
-import { MOVIE_MAKERS, movieQuiz } from '../../js/movies.js';
+import { CAST, MOVIE_MAKERS } from '../../js/movies.js';
 import * as Story from '../../js/stories.js';
 import * as W from '../../js/words.js';
 import { CHEERS, TRY, SHOW } from '../../js/phrases.js';
@@ -29,6 +29,7 @@ export const FIXED = [
   'Pop the bubbles in order. Start at one.', 'Pop the bubbles in order. Start at eleven.', ...[2, 5, 10, 100].flatMap((by) => range(1, by === 100 ? 1 : 30).map((k) => `Count by ${by}s. Start at ${k * by}.`)),
   ...['The station is safe!', 'You popped them all in order.', 'You caught 12!', 'You launched 4 rockets.'], ...range(0, 12).map((n) => `You zapped ${n} meteors.`), ...range(6, 60).map((n) => `You found every pair in ${n} turns.`),
   ...Object.values(SKILLS).flat().map((s) => s.name), ...ALL_STICKERS.flatMap((s) => [`You got ${an(s.replace('-', ' '))}!`, s.replace('-', ' ')]),
+  ...CAST.filter((c) => !c.name.includes(' ')).map((c) => `${c.name} goes first.`), ...range(2, 18).flatMap((a) => range(a + 1, 20).map((c) => `How far is it from ${a} up to ${c}?`)),
   ...range(0, 1000).flatMap((n) => [String(n), `${n}, and then?`]),
   ...[Story.HEROES, Story.PLACES, Story.FINDS, Story.FRIENDS].flat().flatMap(([a, b]) => [a.replace('-', ' '), b]), ...Object.values(W.FIRST).flat(),
 ];

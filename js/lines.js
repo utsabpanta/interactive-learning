@@ -25,7 +25,7 @@ export function pieces(sentence) {
   // Lists such as "1, 2, 3, and then?" or "C, U, P."
   if (items.length > 1 && items.every((x) => x.split(' ').length <= 2) && !/^like /.test(items[1])) return items.map((x, i) => { const last = i === items.length - 1; return { ...(/^\d+$/.test(x) ? num(x, last) : { key: (x + (last ? end : ',')).toLowerCase(), text: x + (last ? end : ',') }), gap: last ? 0 : 0.13 }; });
   const ns = body.match(/\d+/g) || [];
-  if (ns.some((n) => +n > 20) || (ns.length && KIDS.test(body)) || (ns.length && /cents for|ribbon|jar|table|dollar|has \d+ (tens?|hundreds?)/.test(body))) {
+  if (ns.some((n) => +n > 20) || (/^(Compare|What is) /i.test(body) && ns.length > 1 && ns.every((n) => +n > 10)) || (ns.length && KIDS.test(body)) || (ns.length && /cents for|ribbon|jar|table|dollar|has \d+ (tens?|hundreds?)/.test(body))) {
     const out = [], bits = s.split(/(\d+)/);
     bits.forEach((b, i) => {
       if (i % 2) { const rest = bits.slice(i + 1).join(''); out.push(num(b, /^[.!?]*$/.test(rest))); return; }
