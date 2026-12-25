@@ -50,8 +50,14 @@ function numberArea(q, submit) {
 function tilesArea(q, submit) {
   const need = q.answer.length, placed = [], slots = h('div', { class: `slots${q.words ? ' words' : ''}` }), tray = h('div', { class: 'tray' });
   const tiles = q.tiles.map((t) => { const b = h('button', { class: `tile${q.letters ? ' letter' : ''}`, type: 'button' }, t); b.addEventListener('click', () => { if (placed.includes(b)) { placed.splice(placed.indexOf(b), 1); sfx('pick'); } else if (placed.length < need) { placed.push(b); sfx('tap'); } paint(); }); return b; });
-  // Dragging works too: drop a tile anywhere on the slots.
-  for (const b of tiles) dragTo(b, () => slots, () => { if (!placed.includes(b) && placed.length < need) { placed.push(b); sfx('tap'); paint(); } });
+  // Dragging works too: a tile lands where it is dropped, and a placed tile can be moved.
+  const before = (t, m) => { const r = t.getBoundingClientRect(); return m.clientY > r.bottom || (m.clientY > r.top - 20 && m.clientX > r.left + r.width / 2); };
+  for (const b of tiles) dragTo(b, () => slots, (_, m) => {
+    const at = placed.indexOf(b);
+    if (at < 0 && placed.length >= need) return;
+    if (at >= 0) placed.splice(at, 1);
+    placed.splice(placed.filter((t) => before(t, m)).length, 0, b); sfx('tap'); paint();
+  });
   const go = h('button', { class: 'go', type: 'button', onclick: () => placed.length === need && submit(placed.map((b) => b.textContent)) }, 'Check');
   const paint = () => {
     slots.replaceChildren(...(q.given || []).map((g) => h('span', { class: 'tile given' + (q.letters ? ' letter' : '') }, g)), ...Array.from({ length: need }, (_, i) => placed[i] || h('span', { class: `slot${q.letters ? ' letter' : ''}` })));
@@ -67,7 +73,7 @@ export function dragTo(el, target, drop) {
     if (e.button || el.disabled) return;
     const x = e.clientX, y = e.clientY; let moved = false;
     const move = (m) => { const dx = m.clientX - x, dy = m.clientY - y; if (!moved && Math.hypot(dx, dy) < 8) return; moved = true; el.classList.add('drag'); el.style.transform = `translate(${dx}px,${dy}px)`; };
-    const up = (m) => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); el.classList.remove('drag'); el.style.transform = ''; if (!moved) return; const kill = (c) => { c.stopImmediatePropagation(); c.preventDefault(); }; el.addEventListener('click', kill, true); setTimeout(() => el.removeEventListener('click', kill, true), 60); if (m.type === 'pointerup') { const hit = [target(m)].flat().find((t) => { const r = t?.getBoundingClientRect(); return r && m.clientX > r.left - 20 && m.clientX < r.right + 20 && m.clientY > r.top - 20 && m.clientY < r.bottom + 20; }); if (hit) drop(hit); } };
+    const up = (m) => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); el.classList.remove('drag'); el.style.transform = ''; if (!moved) return; const kill = (c) => { c.stopImmediatePropagation(); c.preventDefault(); }; el.addEventListener('click', kill, true); setTimeout(() => el.removeEventListener('click', kill, true), 60); if (m.type === 'pointerup') { const hit = [target(m)].flat().find((t) => { const r = t?.getBoundingClientRect(); return r && m.clientX > r.left - 20 && m.clientX < r.right + 20 && m.clientY > r.top - 20 && m.clientY < r.bottom + 20; }); if (hit) drop(hit, m); } };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
 }
