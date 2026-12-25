@@ -1,7 +1,7 @@
 // The grown-ups page: what each child practiced, what is hard, and settings.
 import { h, localDay } from './util.js';
 import { icon } from './art.js';
-import { listVoices, speak, hasVoice } from './voice.js';
+import { listVoices, speak } from './voice.js';
 import * as E from './engine.js';
 
 export function gate(root, onOk, onQuit) {
@@ -44,7 +44,7 @@ export function grownups(root, onQuit) {
   const check = (k, id, label, help) => { const el = h('input', { type: 'checkbox', id, checked: S[k] }); el.onchange = () => set(k, el.checked); return h('div', { class: 'setting check' }, h('label', { for: id }, el, label), help ? h('small', {}, help) : null); };
   function settingsPage() {
     const nm = (p, l) => { const el = h('input', { maxlength: '24', autocomplete: 'off', value: E.path(p).name }); el.oninput = () => { E.path(p).name = el.value.trim(); E.save(); paintTabs(); }; return field(`name-${p}`, l, el); };
-    const vs = listVoices(), voice = h('select', {}, h('option', { value: '' }, 'Best one on this computer'), vs.map((v) => h('option', { value: v.name, selected: v.name === S.voice }, `${v.name}${v.localService ? '' : ' (online)'}`))); voice.onchange = () => { set('voice', voice.value); speak('Hello! Let us learn something new.'); };
+    const vs = listVoices(), voice = h('select', {}, h('option', { value: '' }, 'Acorn & Comet’s own voice'), vs.map((v) => h('option', { value: v.name, selected: v.name === S.voice }, `${v.name}${v.localService ? '' : ' (online)'}`))); voice.onchange = () => { set('voice', voice.value); speak('Hello! Let us learn something new.'); };
     const rate = h('input', { type: 'range', min: '0.6', max: '1.2', step: '0.05', value: String(S.rate) }); rate.onchange = () => { set('rate', Number(rate.value)); speak('This is how fast I will talk.'); };
     const brk = h('select', {}, [0, 10, 15, 20, 30, 45].map((m) => h('option', { value: String(m), selected: m === S.breakMin }, m ? `After ${m} minutes` : 'Never'))); brk.onchange = () => set('breakMin', Number(brk.value));
     const words = h('textarea', { rows: '3', placeholder: 'garden, winter, thank' }); words.value = S.words.join(', '); words.onchange = () => { S.words = E.cleanWords(words.value); words.value = S.words.join(', '); E.applyFamily(); E.save(); note.textContent = `${S.words.length} spelling words saved.`; };
@@ -55,7 +55,7 @@ export function grownups(root, onQuit) {
     const wipe = (p) => { const b = h('button', { type: 'button', class: 'plain danger' }, `Clear ${name(p)} progress`); let armed = false; b.onclick = () => { if (!armed) { armed = true; b.textContent = 'Press again to clear it for good'; setTimeout(() => { armed = false; b.textContent = `Clear ${name(p)} progress`; }, 4000); } else { E.reset(p); note.textContent = 'Cleared.'; armed = false; b.textContent = `Clear ${name(p)} progress`; } }; return b; };
     return h('div', { class: 'settings' },
       h('section', {}, h('h3', {}, 'Names'), nm('k', 'Kindergarten path'), nm('g2', '2nd grade path'), h('small', {}, 'Optional. Names and progress stay in this browser on this computer, and are never read aloud or sent anywhere.')),
-      h('section', {}, h('h3', {}, 'Sound'), check('readAloud', 'readAloud', 'Read questions aloud'), check('sound', 'soundfx', 'Sound effects'), field('voice', 'Voice', voice, hasVoice() ? 'Voices marked online are made on the voice maker’s servers, so the words being read go there.' : 'This browser has no English voice yet. The kindergarten path needs one, so try Chrome, Edge or Safari.'), field('rate', 'Speaking speed', rate)),
+      h('section', {}, h('h3', {}, 'Sound'), check('readAloud', 'readAloud', 'Read questions aloud'), check('sound', 'soundfx', 'Sound effects'), field('voice', 'Voice', voice, 'The app’s own voice works on every computer. Words and questions you add yourself are read by one of this computer’s voices. Voices marked online send the words to the voice maker’s servers.'), field('rate', 'Speaking speed', rate)),
       h('section', {}, h('h3', {}, 'Breaks'), field('brk', 'Suggest a stretch', brk)),
       h('section', {}, h('h3', {}, 'This week’s spelling words'), field('words', 'Words from school, with commas between', words, 'Half the words in Spelling and Rocket speller will come from this list.')),
       h('section', {}, h('h3', {}, 'Your own quiz questions'), h('p', {}, 'Add questions about your family’s favorite movies or people. They show up in the movie quiz.'), list, add),

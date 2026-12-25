@@ -1,5 +1,5 @@
 // Stories are put together from parts, so they come out different each time.
-import { R, cap } from './util.js';
+import { R, cap, an } from './util.js';
 
 const KIDS = [['Maya', 'she', 'her'], ['Leo', 'he', 'his'], ['Ava', 'she', 'her'], ['Sam', 'he', 'his'], ['Zoe', 'she', 'her'], ['Omar', 'he', 'his'], ['Ruby', 'she', 'her'], ['Kai', 'he', 'his']];
 const others = (list, not, n = 2) => R.sample(list.filter((x) => !not.includes(x)), n);
@@ -26,9 +26,9 @@ const MAKERS = [
       questions: [[{ q: `What did ${n} forget?`, a: `${his === 'her' ? 'her' : 'his'} ${w[1]}`, wrong: others(['umbrella', 'scarf', 'jacket', 'lunch'], [w[1]]).map((x) => `${his} ${x}`) }, { q: `Who drove ${n}?`, a: who, wrong: others(['Dad', 'Aunt Rosa', 'Grandma', 'the teacher'], [who]) }], [{ q: `What day was it?`, a: 'Monday', wrong: ['Sunday', 'Friday'] }, { q: `Where did ${n} put the ${w[1]} that night?`, a: 'by the door', wrong: ['under the bed', 'in the car'] }], [{ q: `Why did ${n} miss ${miss}?`, a: `${cap(he)} went back for the ${w[1]}`, wrong: [`${cap(he)} slept too late`, `${cap(he)} stopped to play`] }, { q: `Why did ${n} hang the ${w[1]} by the door?`, a: 'so it would not be forgotten again', wrong: ['so it would dry faster', 'so someone else could use it'] }]] };
   },
   () => {
-    const an = R.pick([['penguins', 'penguin', 'slide on their bellies', 'to move fast on ice', 'fish', 'on icy shores'], ['bats', 'bat', 'hang upside down', 'to rest and stay safe', 'insects', 'in dark caves'], ['sea otters', 'otter', 'hold hands while they sleep', 'so they do not float apart', 'shellfish', 'in cold water'], ['camels', 'camel', 'store fat in their humps', 'to live a long time without food', 'desert plants', 'in hot, dry deserts']]);
-    return { title: `All about ${an[0]}`, pic: an[1], sig: `fact${an[0]}`, lines: [`Many ${an[0]} live ${an[5]}.`, `They eat ${an[4]}.`, `Did you know that ${an[0]} ${an[2]}?`, `They do it ${an[3]}.`, `What an amazing animal!`],
-      questions: [[{ q: `What do the ${an[0]} eat?`, a: an[4], wrong: others(['fish', 'insects', 'shellfish', 'desert plants', 'honey'], [an[4], an[4] === 'shellfish' ? 'fish' : 'shellfish']) }], [{ q: `Where do many ${an[0]} live?`, a: an[5], wrong: others(['on icy shores', 'in dark caves', 'in cold water', 'in hot, dry deserts'], [an[5], an[5] === 'on icy shores' ? 'in cold water' : 'on icy shores']) }], [{ q: `Why do ${an[0]} ${an[2]}?`, a: an[3], wrong: others(['to move fast on ice', 'to rest and stay safe', 'so they do not float apart', 'to live a long time without food', 'to make a loud sound'], [an[3]]) }]] };
+    const zoo = R.pick([['penguins', 'penguin', 'slide on their bellies', 'to move fast on ice', 'fish', 'on icy shores'], ['bats', 'bat', 'hang upside down', 'to rest and stay safe', 'insects', 'in dark caves'], ['sea otters', 'otter', 'hold hands while they sleep', 'so they do not float apart', 'shellfish', 'in cold water'], ['camels', 'camel', 'store fat in their humps', 'to live a long time without food', 'desert plants', 'in hot, dry deserts']]);
+    return { title: `All about ${zoo[0]}`, pic: zoo[1], sig: `fact${zoo[0]}`, lines: [`Many ${zoo[0]} live ${zoo[5]}.`, `They eat ${zoo[4]}.`, `Did you know that ${zoo[0]} ${zoo[2]}?`, `They do it ${zoo[3]}.`, `What an amazing animal!`],
+      questions: [[{ q: `What do the ${zoo[0]} eat?`, a: zoo[4], wrong: others(['fish', 'insects', 'shellfish', 'desert plants', 'honey'], [zoo[4], zoo[4] === 'shellfish' ? 'fish' : 'shellfish']) }], [{ q: `Where do many ${zoo[0]} live?`, a: zoo[5], wrong: others(['on icy shores', 'in dark caves', 'in cold water', 'in hot, dry deserts'], [zoo[5], zoo[5] === 'on icy shores' ? 'in cold water' : 'on icy shores']) }], [{ q: `Why do ${zoo[0]} ${zoo[2]}?`, a: zoo[3], wrong: others(['to move fast on ice', 'to rest and stay safe', 'so they do not float apart', 'to live a long time without food', 'to make a loud sound'], [zoo[3]]) }]] };
   },
   () => {
     const [n, he, his] = R.pick(KIDS), food = R.pick([['pancakes', 'salt', 'sugar'], ['muffins', 'pepper', 'cinnamon'], ['cookies', 'salt', 'sugar']]), who = R.pick(['Mom', 'Grandpa', 'Uncle Ben']), feel = R.pick(['laughed', 'giggled']);
@@ -47,7 +47,7 @@ export const allPassages = () => MAKERS.map((m) => m());
 // Tiny listening stories for kindergarten: picture answers only.
 export function listenStory(lvl) {
   const who = R.pick(['cat', 'dog', 'bear', 'frog', 'duck', 'pig', 'fox', 'owl', 'rabbit', 'mouse']), found = R.pick(['hat', 'balloon', 'cookie', 'drum', 'kite', 'crown', 'umbrella', 'book']), where = R.pick([['tree', 'by the tree'], ['house', 'at the house'], ['boat', 'on the boat'], ['castle', 'at the castle'], ['bus', 'on the bus']]), friend = R.pick(['bee', 'lion', 'penguin', 'turtle', 'monkey']);
-  const lines = [`A little ${who} went for a walk.`, `The ${who} found a ${found} ${where[1]}.`, `A ${friend} came to play too.`, 'They had fun all day.'];
+  const lines = [`A little ${who} went for a walk.`, `The ${who} found ${an(found)} ${where[1]}.`, `A ${friend} came to play too.`, 'They had fun all day.'];
   const pics = { who: ['cat', 'dog', 'bear', 'frog', 'duck', 'pig', 'fox'], found: ['hat', 'balloon', 'cookie', 'drum', 'kite', 'crown'], where: ['tree', 'house', 'boat', 'castle', 'bus'], friend: ['bee', 'lion', 'penguin', 'turtle', 'monkey'] };
   const [slot, q, a] = lvl === 1 ? ['who', 'Who went for a walk?', who] : lvl === 2 ? R.pick([['found', `What did the ${who} find?`, found], ['where', `Where was the ${found}?`, where[0]]]) : R.pick([['friend', 'Who came to play too?', friend], ['found', `What did the ${who} find?`, found], ['where', `Where was the ${found}?`, where[0]]]);
   const wrong = R.sample(pics[slot].filter((x) => x !== a), 2); if (lvl === 3 && slot === 'friend') wrong[0] = who;
@@ -76,7 +76,7 @@ export function makeStory({ hero, place, find, friend, grade }) {
     { pics: [hp, trouble[6], rp], text: `${hn} thought for a moment. ${trouble[3]}` },
     { pics: [rp, fp, hp], text: `"You are a true friend," said ${rn}. ${hn} smiled and shared the ${fp.replace('light-bulb', 'light')}, and they talked until the moon came up.` },
   ] : [
-    { pics: [hp, pp], text: `This is ${hn}. ${hn} is ${/^[aeiou]/.test(hp) && hp !== 'unicorn' ? 'an' : 'a'} ${hp}. ${hn} went to ${pt}.` },
+    { pics: [hp, pp], text: `This is ${hn}. ${hn} is ${an(hp)}. ${hn} went to ${pt}.` },
     { pics: [hp, fp], text: `Look! ${hn} found ${ft}.` },
     { pics: [rp, pp], text: `Then ${hn} met ${rt}. ${trouble[0]}` },
     { pics: [hp, trouble[6], rp], text: `${trouble[2]} It worked!` },

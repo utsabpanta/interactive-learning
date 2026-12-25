@@ -1,0 +1,2 @@
+// What the characters say after an answer. Kind first, always.
+export const CHEERS = ['Yes! You got it!', 'Hooray! That is right!', 'Wow, great thinking!', 'You did it!', 'Nice work, friend!', 'That is it! Way to go!'], TRY = ['Ooh, so close! Let’s look again.', 'Good try! Let’s do it together.', 'Almost! Here is a little hint.', 'That one is tricky. You can do it!'], SHOW = 'Let’s look at this one together.';

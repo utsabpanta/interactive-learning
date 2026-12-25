@@ -42,7 +42,7 @@ const compare = (lvl) => {
   const [p, q] = R.sample(W.COUNT_PICS, 2);
   if (lvl === 4) {
     const a = R.int(3, 9), same = R.chance(0.5), b = same ? a : a + R.pick([-1, 1]);
-    return { kind: 'choice', ask: 'Are there the same number?', say: `Are there the same number of ${W.plural(p)} and ${W.plural(q)}?`, show: { t: 'pairs', a: { pic: p, n: a }, b: { pic: q, n: b } }, options: [{ id: 'yes', text: 'Yes', say: 'yes', mark: 'yes' }, { id: 'no', text: 'No', say: 'no', mark: 'no' }], answer: same ? 'yes' : 'no', hint: 'Match them up, one to one. Is anyone left over?', why: same ? `Both have ${a}.` : `${a} and ${b} are not the same.`, check: ['same', a, b], sig: `same${a}${b}` };
+    return { kind: 'choice', ask: 'Are there the same number?', say: `Look at the ${W.plural(p)}. Look at the ${W.plural(q)}. Are there the same number?`, show: { t: 'pairs', a: { pic: p, n: a }, b: { pic: q, n: b } }, options: [{ id: 'yes', text: 'Yes', say: 'yes', mark: 'yes' }, { id: 'no', text: 'No', say: 'no', mark: 'no' }], answer: same ? 'yes' : 'no', hint: 'Match them up, one to one. Is anyone left over?', why: same ? `Both have ${a}.` : `${a} and ${b} are not the same.`, check: ['same', a, b], sig: `same${a}${b}` };
   }
   const max = lvl === 1 ? 5 : 10, a = R.int(1, max), min = lvl === 1 ? 2 : 1;
   const b = R.pick(range(1, max).filter((x) => Math.abs(x - a) >= min)), more = lvl === 1 || R.chance(0.5);
@@ -119,14 +119,14 @@ const sounds = (lvl) => {
   }
   if (lvl === 2) {
     const c = R.pick(FKEYS.filter((k) => W.FIRST[k].length > 2)), [w, m] = R.sample(W.FIRST[c], 2);
-    return { kind: 'choice', ask: `Which one starts like ${w}?`, show: { t: 'word', pic: w, say: w }, options: pics(R.shuffle([m, ...other(c, 2, FKEYS).map((k) => R.pick(W.FIRST[k]))])), answer: m, hint: `Say ${w}. Then say each picture. Which one starts the same way?`, why: `${cap(w)} and ${m} start the same way.`, check: ['samefirst', w, m], sig: `sf${w}${m}` };
+    return { kind: 'choice', ask: `Which one starts like ${w}?`, show: { t: 'word', pic: w, say: w }, options: pics(R.shuffle([m, ...other(c, 2, FKEYS).map((k) => R.pick(W.FIRST[k]))])), answer: m, hint: `Say ${w}. Then say each picture. Which one starts the same way?`, why: `${cap(w)}, ${m}. They start the same way.`, check: ['samefirst', w, m], sig: `sf${w}${m}` };
   }
   if (lvl === 3) {
     const w = R.pick(Object.keys(W.LAST)), c = W.LAST[w];
     return { kind: 'choice', noread: true, ask: `What letter is at the end of ${w}?`, show: { t: 'word', pic: w, say: w }, options: letters(R.shuffle([c, ...other(c, 2, ['t', 'g', 'n', 'd', 'b', 'p', 'm', 's'])])), answer: c, hint: `Say it slowly. ${w}. What do you hear last?`, why: `${cap(w)} ends with ${c.toUpperCase()}.`, check: ['last', w], sig: `ls${w}` };
   }
   const w = R.pick(Object.keys(W.MIDDLE)), v = W.MIDDLE[w];
-  return { kind: 'choice', noread: true, ask: `Which letter is in the middle of ${w}?`, show: { t: 'gap', pic: w, say: w, text: `${w[0]}_${w[2]}` }, options: letters(R.shuffle([v, ...R.sample(['a', 'e', 'i', 'o', 'u'].filter((x) => x !== v), 2)])), answer: v, hint: `Listen to the middle. ${w}. ${w}.`, why: `${cap(w)} is spelled ${[...w].join(', ').toUpperCase()}.`, check: ['mid', w], sig: `md${w}` };
+  return { kind: 'choice', noread: true, ask: `Which letter is in the middle of ${w}?`, show: { t: 'gap', pic: w, say: w, text: `${w[0]}_${w[2]}` }, options: letters(R.shuffle([v, ...R.sample(['a', 'e', 'i', 'o', 'u'].filter((x) => x !== v), 2)])), answer: v, hint: `Listen to the middle. ${w}. ${w}.`, why: `${[...w].join(', ').toUpperCase()}. That spells ${w}.`, check: ['mid', w], sig: `md${w}` };
 };
 
 export const rhymeSet = (w) => W.RHYMES.find((f) => f.includes(w)) || [w];
@@ -135,18 +135,18 @@ const rhyme = (lvl) => {
   const others = [...W.NO_RHYME, ...W.RHYMES.filter((x) => x !== f).flat()];
   if (lvl === 3) {
     const odd = R.pick(others);
-    return { kind: 'choice', ask: 'Which one does not rhyme?', options: pics(R.shuffle([w, m, k, odd])), answer: odd, hint: 'Tap the speaker on each picture. Three of them end the same way.', why: `${cap(w)}, ${m} and ${k} rhyme.`, check: ['norhyme', odd, w, m, k], sig: `nr${w}${odd}` };
+    return { kind: 'choice', ask: 'Which one does not rhyme?', options: pics(R.shuffle([w, m, k, odd])), answer: odd, hint: 'Tap the speaker on each picture. Three of them end the same way.', why: `${cap(w)}, ${m}, ${k}. They rhyme.`, check: ['norhyme', odd, w, m, k], sig: `nr${w}${odd}` };
   }
   let wrong = R.sample(others, 2);
   if (lvl === 2) { const alike = others.filter((x) => x[0] === w[0]); if (alike.length) wrong = uniq([R.pick(alike), ...R.sample(others, 3)]).slice(0, 3); else wrong = R.sample(others, 3); }
-  return { kind: 'choice', ask: `What rhymes with ${w}?`, show: { t: 'word', pic: w, say: w }, options: pics(R.shuffle([m, ...wrong])), answer: m, hint: `Rhyming words end the same way. ${w}, ${m}.`, why: `${cap(w)} and ${m} rhyme.`, check: ['rhyme', w, m, ...wrong], sig: `rh${w}${m}` };
+  return { kind: 'choice', ask: `What rhymes with ${w}?`, show: { t: 'word', pic: w, say: w }, options: pics(R.shuffle([m, ...wrong])), answer: m, hint: `Rhyming words end the same way. ${w}, ${m}.`, why: `${cap(w)}, ${m}. They rhyme.`, check: ['rhyme', w, m, ...wrong], sig: `rh${w}${m}` };
 };
 
 const build = (lvl) => {
   const w = R.pick(lvl === 4 ? W.CCVC : W.CVC), ls = [...w];
   const extra = lvl === 3 ? R.sample('abdegimnoprstu'.split('').filter((c) => !ls.includes(c)), 2) : lvl === 4 ? R.sample('aeiou'.split('').filter((c) => !ls.includes(c)), 1) : [];
   const fixed = lvl === 1 ? 1 : 0, rest = ls.slice(fixed);
-  return { kind: 'tiles', ask: `Build the word ${w}.`, hideAsk: 'Build the word you hear.', show: { t: 'word', pic: w, say: w }, tiles: R.scramble([...rest, ...extra]), given: ls.slice(0, fixed), answer: rest, join: '', letters: true, hint: `Say it slowly. ${w}. The first letter is ${ls[0].toUpperCase()}.`, why: `${ls.join(', ').toUpperCase()} spells ${w}.`, check: ['spell', w], sig: `bw${lvl}${w}` };
+  return { kind: 'tiles', ask: `Build the word ${w}.`, hideAsk: 'Build the word you hear.', show: { t: 'word', pic: w, say: w }, tiles: R.scramble([...rest, ...extra]), given: ls.slice(0, fixed), answer: rest, join: '', letters: true, hint: `Say it slowly. ${w}. The first letter is ${ls[0].toUpperCase()}.`, why: `${ls.join(', ').toUpperCase()}. That spells ${w}.`, check: ['spell', w], sig: `bw${lvl}${w}` };
 };
 
 const sight = (lvl) => {

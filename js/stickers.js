@@ -1,21 +1,18 @@
 // Stickers: earned at the end of a round or game, then placed in a scene the child builds.
-import { h, R } from './util.js';
+import { h, R, an } from './util.js';
 import { pic } from './visuals.js';
 import { day, night, icon } from './art.js';
 import { speak, aloud, sfx } from './voice.js';
 import * as E from './engine.js';
+import { POOL } from './stickerlist.js';
 
-const POOL = {
-  k: ['cat', 'dog', 'pig', 'cow', 'duck', 'fox', 'bear', 'lion', 'frog', 'snail', 'bee', 'butterfly', 'owl', 'rabbit', 'mouse', 'horse', 'sheep', 'panda', 'penguin', 'turtle', 'hedgehog', 'chick', 'ladybug', 'deer', 'rainbow', 'snowman', 'tulip', 'sunflower', 'mushroom', 'kite', 'balloon', 'tent', 'house', 'tractor', 'train', 'teddy', 'umbrella', 'cupcake', 'strawberry', 'dinosaur', 'unicorn', 'giraffe', 'elephant', 'zebra', 'kangaroo', 'otter'],
-  g2: ['rocket', 'ufo', 'alien', 'robot', 'satellite', 'planet', 'comet', 'star', 'full-moon', 'globe', 'telescope', 'castle', 'dragon', 'octopus', 'shark', 'whale', 'dolphin', 'dinosaur', 'unicorn', 'ghost', 'wizard', 'ninja', 'detective', 'volcano', 'island', 'trophy', 'medal', 'crown', 'gem', 'guitar', 'skateboard', 'tiger', 'wolf', 'raccoon', 'panda', 'fox', 'pizza', 'doughnut', 'taco', 'game', 'magnet', 'wand', 'parachute', 'helicopter', 'squid', 'parrot'],
-};
 export const total = (p) => POOL[p].length;
 
 // Three wrapped gifts, the child picks one.
 export function prize(p, onDone) {
   const own = E.path(p).stickers, fresh = POOL[p].filter((s) => !own.includes(s)), picks = R.sample(fresh.length >= 3 ? fresh : POOL[p], 3);
   const box = h('div', { class: 'gifts' });
-  picks.forEach((s, i) => { const b = h('button', { class: 'giftbtn', type: 'button', 'aria-label': `Gift ${i + 1}`, onclick: () => { if (box.dataset.open) return; box.dataset.open = '1'; own.push(s); E.save(); sfx('win'); b.classList.add('opened'); b.replaceChildren(pic(s, 'pic big')); aloud(`You got a ${s.replace('-', ' ')}!`); [...box.children].forEach((x) => x !== b && x.classList.add('away')); onDone(s); } }, pic('gift', 'pic big')); box.append(b); });
+  picks.forEach((s, i) => { const b = h('button', { class: 'giftbtn', type: 'button', 'aria-label': `Gift ${i + 1}`, onclick: () => { if (box.dataset.open) return; box.dataset.open = '1'; own.push(s); E.save(); sfx('win'); b.classList.add('opened'); b.replaceChildren(pic(s, 'pic big')); aloud(`You got ${an(s.replace('-', ' '))}!`); [...box.children].forEach((x) => x !== b && x.classList.add('away')); onDone(s); } }, pic('gift', 'pic big')); box.append(b); });
   return box;
 }
 

@@ -1,5 +1,5 @@
 // Second grade question makers. Same shape as skills-k.js.
-import { R, near, range, cap, uniq } from './util.js';
+import { R, near, range, cap, uniq, an } from './util.js';
 import * as W from './words.js';
 import { passage } from './stories.js';
 
@@ -52,7 +52,7 @@ const place = (lvl) => {
   const n = R.int(101, 989), [H, T, O] = split(n);
   if (R.chance(0.5)) return number({ ask: `${expand(n)} = ?`, say: `What number is ${expand(n).replaceAll('+', 'plus')}?`, big: true, answer: n, hint: 'Watch for a place with nothing in it. It needs a zero.', why: `${expand(n)} = ${n}`, check: ['expand', n], sig: `ex${n}` });
   const alts = uniq([H * 100 + O * 10 + T, T * 100 + H * 10 + O, H * 100 + T * 10 + ((O + 3) % 10), ((H % 9) + 1) * 100 + T * 10 + O, H * 100 + ((T + 1) % 10) * 10 + O]).filter((x) => x !== n && x > 99);
-  return { kind: 'choice', ask: `Which number is ${inWords(n)}?`, options: txt(R.shuffle([n, ...alts.slice(0, 3)])), answer: String(n), hint: 'Find the hundreds first. Then check the rest.', why: `${cap(inWords(n))} is ${n}.`, check: ['name', n], sig: `nm${n}` };
+  return { kind: 'choice', ask: `Which number is ${inWords(n)}?`, say: `Which number is ${n}?`, options: txt(R.shuffle([n, ...alts.slice(0, 3)])), answer: String(n), hint: 'Find the hundreds first. Then check the rest.', why: `${cap(inWords(n))} is ${n}.`, check: ['name', n], sig: `nm${n}` };
 };
 
 const compare = (lvl) => {
@@ -104,7 +104,7 @@ const money = (lvl) => {
   if (lvl === 3) { const c = R.int(12, 95); return { kind: 'money', ask: `Pay exactly ${c}¢ for the ${pic}.`, show: { t: 'price', pic, text: `${c}¢` }, coins: [25, 10, 5, 1], answer: c, hint: `One way to start: ${coinsFor(c).length > 1 ? `a ${{ 25: 'quarter', 10: 'dime', 5: 'nickel', 1: 'penny' }[coinsFor(c)[0]]}` : 'a big coin'}. Then see how much is left.`, why: `${coinsFor(c).join(' + ')} = ${c}¢`, check: ['pay', c], sig: `pay${c}` }; }
   const a = R.int(3, 18), b = R.int(2, 20 - Math.min(a, 17)), have = R.pick([20, 50, 100].filter((x) => x > a + b));
   return R.chance(0.5)
-    ? number({ ask: `A ${pic} costs $${a}. You pay with a $${have} bill. How many dollars do you get back?`, show: { t: 'price', pic, text: `$${a}` }, unit: '$', pre: true, answer: have - a, hint: `Count up from ${a} to ${have}.`, why: `$${have} ${M} $${a} = $${have - a}`, check: [have, '-', a, have - a], sig: `ch${a}${have}` })
+    ? number({ ask: `${cap(an(pic))} costs $${a}. You pay with a $${have} bill. How many dollars do you get back?`, show: { t: 'price', pic, text: `$${a}` }, unit: '$', pre: true, answer: have - a, hint: `Count up from ${a} to ${have}.`, why: `$${have} ${M} $${a} = $${have - a}`, check: [have, '-', a, have - a], sig: `ch${a}${have}` })
     : number({ ask: `One toy costs $${a}. Another costs $${b}. How many dollars for both?`, unit: '$', pre: true, show: { t: 'big', text: `$${a}  +  $${b}` }, answer: a + b, hint: 'Both together means add.', why: `$${a} + $${b} = $${a + b}`, check: [a, '+', b, a + b], sig: `bt${a}${b}` });
 };
 

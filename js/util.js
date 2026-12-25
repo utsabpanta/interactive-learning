@@ -34,6 +34,8 @@ export const R = {
 };
 
 export const uniq = (list) => [...new Set(list)];
+// "a" or "an", by how the word sounds.
+export const an = (w) => (/^[aeiou]/i.test(w) && !/^(uni|ufo)/i.test(w) ? 'an ' : 'a ') + w;
 export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const range = (a, b, step = 1) => { const o = []; for (let i = a; i <= b; i += step) o.push(i); return o; };
 

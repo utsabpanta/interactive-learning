@@ -2,10 +2,10 @@
 import { h, R } from './util.js';
 import { draw, pic, clockFace, coin, coinName, blocks } from './visuals.js';
 import { icon, acorn, comet } from './art.js';
-import { speak, aloud, hush, sfx } from './voice.js';
+import { speak, aloud, hush, sfx, warm } from './voice.js';
+import { CHEERS, TRY, SHOW } from './phrases.js';
 import * as E from './engine.js';
 
-const CHEERS = ['Yes!', 'You got it!', 'That is right!', 'Nice work!', 'Great thinking!', 'Way to go!'], TRY = ['Good try. Look again.', 'Not quite. Try one more time.', 'Almost. Here is a hint.'];
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function confetti(host, n = 26) {
@@ -167,6 +167,7 @@ export function playRound(root, { p, title, questions, onDone, onQuit, track = t
     const side = vis && (q.show.t === 'passage' || ['number', 'spell', 'money'].includes(q.kind));
     stage.replaceChildren(prompt, h('div', { class: `board${side ? ' side' : ''}` }, vis ? h('div', { class: 'visual' }, vis) : null, area.el));
     foot.replaceChildren(h('button', { class: 'hintbtn', type: 'button', onclick: () => { tell(q.hint); mood('think'); aloud(q.hint); } }, h('span', { html: icon.hint() }), 'Hint'));
+    warm([say, ...(p === 'k' ? [...(q.show?.t === 'passage' ? [...q.show.lines, q.ask] : []), ...(area.lines || []), q.hint, q.why, SHOW] : [])]);
     paintPips(); stage.classList.remove('in'); void stage.offsetWidth; stage.classList.add('in');
     if (E.settings().readAloud && (p === 'k' || q.listen)) later(() => readAll(true), 350);
   }
@@ -189,7 +190,7 @@ export function playRound(root, { p, title, questions, onDone, onQuit, track = t
     let moved = 0; if (track) { E.logAnswer(p, first); if (q.skill) moved = E.record(p, q.skill, first); E.save(); }
     log.push(first); paintPips();
     if (solved) { sfx('right'); mood('cheer'); if (first) confetti(stage); } else mood('happy');
-    const lead = solved ? R.pick(CHEERS) : 'Here is the answer.'; tell(`${lead} ${q.why}`, solved ? 'good' : 'soft');
+    const lead = solved ? R.pick(CHEERS) : SHOW; tell(`${lead} ${q.why}`, solved ? 'good' : 'soft');
     if (moved > 0) foot.append(h('span', { class: 'levelup' }, h('span', { html: icon.star() }), 'Level up!'));
     const nextBtn = h('button', { class: 'go next', type: 'button', onclick: advance }, i + 1 < queue.length ? 'Next' : 'Finish'); foot.replaceChildren(...[...foot.children].filter((c) => c.classList.contains('levelup')), nextBtn); nextBtn.focus({ preventScroll: true });
     if (p === 'k') aloud([lead, q.why]).then((ended) => { if (ended) later(advance, solved ? 700 : 1600); });

@@ -9,7 +9,7 @@ export const SKILLS = { k: K_SKILLS, g2: G2_SKILLS };
 export const ALL = Object.fromEntries([...K_SKILLS, ...G2_SKILLS].map((s) => [s.id, s]));
 
 const freshPath = () => ({ name: '', skills: {}, missed: [], days: {}, stickers: [], scene: [], recent: [], rounds: 0 });
-const fresh = () => ({ v: 1, k: freshPath(), g2: freshPath(), settings: { voice: '', rate: 0.9, sound: true, readAloud: true, breakMin: 20, words: [], quiz: [] } });
+const fresh = () => ({ v: 2, k: freshPath(), g2: freshPath(), settings: { voice: '', rate: 0.9, sound: true, readAloud: true, breakMin: 20, words: [], quiz: [] } });
 let state = fresh(), storageWorks = true;
 
 export function load() {
@@ -32,6 +32,7 @@ export function merge(raw) {
   }
   const s = obj(obj(raw).settings), d = f.settings;
   for (const k of Object.keys(d)) if (typeof s[k] === typeof d[k] && !Array.isArray(d[k])) d[k] = s[k];
+  if (obj(raw).v !== 2) d.voice = ''; // saves from before the app had its own voice
   d.words = cleanWords(arr(s.words).join(' ')); d.quiz = arr(s.quiz).filter((q) => q && q.q && q.a && arr(q.wrong).length).slice(0, 60);
   return f;
 }

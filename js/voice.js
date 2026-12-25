@@ -1,52 +1,115 @@
-// Reading aloud (the browser's own voices) and small sound effects made on the spot.
+// Reading aloud, and small sound effects made on the spot.
+// The app's own recorded voice reads everything the app can say. Words a grown-up types in are read by one of the computer's voices.
 import { settings } from './engine.js';
+import { clips, fileOf, speakable } from './lines.js';
 
 const synth = globalThis.speechSynthesis;
-let voices = [], token = 0;
+let voices = [], token = 0, ctx, playing = [];
 const refresh = () => { voices = synth ? synth.getVoices().filter((v) => /^en/i.test(v.lang)) : []; };
 if (synth) { refresh(); synth.addEventListener?.('voiceschanged', refresh); }
 export const listVoices = () => { refresh(); return voices; };
-export const hasVoice = () => !!synth && listVoices().length > 0;
 
-// Prefer a natural-sounding voice that lives on this computer, then any US English one.
+/* ---- Recorded clips ---- */
+const DIR = new URL('../voice/', import.meta.url), RECORDED_RATE = 0.9, cache = new Map();
+let have = null;
+const ready = (async () => { try { const r = await fetch(new URL('list.txt', DIR)); have = new Set(r.ok ? (await r.text()).match(/[a-z0-9]{8}/g) : []); } catch { have = new Set(); } })();
+export const hasVoice = () => !have || have.size > 0 || listVoices().length > 0;
+
+function audio() {
+  try { ctx ||= new (globalThis.AudioContext || globalThis.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch { /* no audio here */ }
+  return ctx;
+}
+// Browsers only allow sound after a click or a key, so wake it up on the first one.
+for (const ev of ['pointerdown', 'keydown']) globalThis.addEventListener?.(ev, audio, { capture: true, passive: true });
+
+function load(name) {
+  const old = cache.get(name); if (old) return old;
+  const job = (async () => {
+    const r = await fetch(new URL(`${name}.mp3`, DIR)); if (!r.ok) throw new Error('no clip');
+    const bytes = await r.arrayBuffer(), buf = await new Promise((ok, no) => audio().decodeAudioData(bytes, ok, no)), x = buf.getChannelData(0);
+    let a = 0, b = x.length; while (a < b && Math.abs(x[a]) < 0.002) a++; while (b > a && Math.abs(x[b - 1]) < 0.002) b--; // drop the silence the file format adds
+    return { x: x.subarray(a, b), sr: buf.sampleRate };
+  })().catch(() => { cache.delete(name); return null; });
+  cache.set(name, job); if (cache.size > 400) cache.delete(cache.keys().next().value);
+  return job;
+}
+const mine = (line) => { const list = clips(line).map((c) => ({ ...c, file: fileOf(c.key) })); return !settings().voice && list.length && have?.size && list.every((c) => have.has(c.file)) ? list : null; };
+// Fetch lines that are likely to be needed soon, so they play at once.
+export async function warm(lines) { if (!audio()) return; await ready; for (const l of lines) if (l) mine(l)?.forEach((c) => load(c.file)); }
+
+// Slower or faster without changing how high the voice is.
+export function stretch(x, f, sr) {
+  const w = Math.round(sr * 0.03) & ~1, hop = w / 2, seek = Math.round(sr * 0.008), n = Math.ceil(x.length / f), out = new Float32Array(n + w), src = new Float32Array(x.length + w * 2 + seek); src.set(x);
+  for (let k = 0, prev = 0; k * hop < n; k++) {
+    const want = Math.min(x.length, Math.round(k * hop * f)); let at = want;
+    if (k) { let top = -Infinity; for (let p = Math.max(0, want - seek); p <= want + seek; p += 2) { let s = 0; for (let i = 0; i < hop; i += 4) s += src[p + i] * src[prev + hop + i]; if (s > top) { top = s; at = p; } } }
+    for (let i = 0; i < w; i++) out[k * hop + i] += src[at + i] * (k === 0 && i < hop ? 1 : 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / w));
+    prev = at;
+  }
+  return out.subarray(0, n);
+}
+
+// Plays one line. Resolves true when it reached the end, null when the clips could not be used.
+async function playLine(list, line, f, me, onWord) {
+  const got = await Promise.all(list.map((c) => load(c.file)));
+  if (me !== token) return false; if (got.some((g) => !g?.x.length)) return null;
+  const c = audio(), start = c.currentTime + 0.03, marks = []; let t = start, last;
+  got.forEach((g, i) => {
+    const x = Math.abs(f - 1) < 0.04 ? g.x : stretch(g.x, f, g.sr), buf = c.createBuffer(1, x.length, g.sr); buf.copyToChannel(x, 0);
+    const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.start(t); playing.push(s); last = s;
+    marks.push({ t: t - start, len: buf.duration, size: String(list[i].text).length + 1 }); t += buf.duration + (list[i].gap || 0) / f;
+  });
+  const timers = [];
+  if (onWord) {
+    const all = marks.reduce((a, m) => a + m.size, 0);
+    for (const m of line.matchAll(/\S+/g)) { let pos = (m.index / line.length) * all, k = 0; while (k < marks.length - 1 && pos >= marks[k].size) pos -= marks[k++].size; timers.push(setTimeout(() => me === token && onWord(m.index), (marks[k].t + marks[k].len * Math.min(1, pos / marks[k].size)) * 1000 + 30)); }
+  }
+  await new Promise((done) => { last.onended = done; timers.push(setTimeout(done, (t - start) * 1000 + 1500)); }); // the timer covers a sleeping sound system
+  timers.forEach(clearTimeout); return me === token;
+}
+
+/* ---- The computer's own voices ---- */
 function best() {
   refresh();
   const set = settings().voice, picked = voices.find((v) => v.name === set);
   if (picked) return picked;
-  const score = (v) => (v.localService ? 8 : 0) + (/US/i.test(v.lang) ? 4 : 0) + (/samantha|ava|allison|aria|jenny|zira|natural|enhanced|premium/i.test(v.name) ? 3 : 0) - (/compact|espeak|novelty|bad news|bells|boing|bubbles|cellos|jester|organ|trinoids|whisper|wobble|zarvox|albert|fred|junior|ralph/i.test(v.name) ? 9 : 0);
+  const score = (v) => (v.localService ? 8 : 0) + (/US/i.test(v.lang) ? 4 : 0) + (/natural|enhanced|premium/i.test(v.name) ? 6 : 0) + (/samantha|ava|allison|aria|jenny|zira/i.test(v.name) ? 3 : 0) - (/compact|espeak|novelty|bad news|bells|boing|bubbles|cellos|jester|organ|trinoids|whisper|wobble|zarvox|albert|fred|junior|ralph|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i.test(v.name) ? 9 : 0);
   return [...voices].sort((a, b) => score(b) - score(a))[0];
 }
-// Say it the way a teacher would: no symbols read as nonsense.
-export const speakable = (t) => String(t).replace(/___+/g, 'blank').replace(/_/g, ' blank ').replace(/−/g, ' minus ').replace(/\s\+\s/g, ' plus ').replace(/\s=\s\?/g, ' equals what?').replace(/\s=\s/g, ' equals ').replace(/(\d+)¢/g, '$1 cents').replace(/\bun-/g, 'un').replace(/\bre-/g, 'ree').replace(/\s-(ful|less|ly)\b/g, ' $1');
-
-export function hush() { token++; if (synth) synth.cancel(); }
-// Speaks one or more lines in order. onWord gets the character position inside line i, when the browser reports it.
-export function speak(lines, { onLine, onWord, rate } = {}) {
-  hush(); const mine = token, list = (Array.isArray(lines) ? lines : [lines]).filter(Boolean);
-  if (!synth || !list.length) return Promise.resolve(false);
-  const v = best();
+function computerLine(line, rate, me, onWord) {
+  if (!synth) return Promise.resolve(false);
   return new Promise((done) => {
-    const go = (i) => {
-      if (mine !== token) return done(false);
-      if (i >= list.length) return done(true);
-      onLine?.(i);
-      const text = speakable(list[i]), u = new SpeechSynthesisUtterance(text); let ended = false;
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-      u.rate = rate || settings().rate; u.pitch = 1.05;
-      const next = () => { if (ended) return; ended = true; clearTimeout(guard); go(i + 1); };
-      u.onend = next; u.onerror = next;
-      if (onWord) u.onboundary = (e) => { if (mine === token && (!e.name || e.name === 'word')) onWord(i, e.charIndex); };
-      const guard = setTimeout(next, 4000 + text.length * 160); // some browsers never report the end
-      synth.speak(u);
-    };
-    go(0);
+    const text = speakable(line), u = new SpeechSynthesisUtterance(text), v = best(); let ended = false;
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+    u.rate = rate; u.pitch = 1.05;
+    const next = () => { if (ended) return; ended = true; clearTimeout(guard); done(me === token); };
+    u.onend = next; u.onerror = next;
+    if (onWord) u.onboundary = (e) => { if (me === token && (!e.name || e.name === 'word')) onWord(e.charIndex); };
+    const guard = setTimeout(next, 4000 + text.length * 160); // some browsers never report the end
+    synth.speak(u);
   });
+}
+
+export function hush() { token++; if (synth) synth.cancel(); playing.forEach((s) => { try { s.stop(); } catch { /* already over */ } }); playing = []; }
+// Speaks one or more lines in order. onWord gets the character position inside line i.
+export async function speak(lines, { onLine, onWord, rate } = {}) {
+  hush(); const me = token, list = (Array.isArray(lines) ? lines : [lines]).filter(Boolean).map(String);
+  if (!list.length) return false;
+  audio(); await ready; if (me !== token) return false;
+  warm(list); const speed = rate || settings().rate;
+  for (let i = 0; i < list.length; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 240)); if (me !== token) return false;
+    const own = ctx && mine(list[i]), word = onWord && ((c) => onWord(i, c)); onLine?.(i);
+    const ok = own ? await playLine(own, list[i], speed / RECORDED_RATE, me, word) : null;
+    if (ok === null) await computerLine(list[i], speed, me, word);
+    if (me !== token) return false;
+  }
+  return true;
 }
 
 // For anything the app says on its own. Quiet when a grown-up has turned reading aloud off.
 export const aloud = (lines, opts) => (settings().readAloud ? speak(lines, opts) : Promise.resolve(false));
 
-let ctx;
 function tone(freq, at, len, type = 'triangle', vol = 0.16, to) {
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
   o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
@@ -59,5 +122,5 @@ const FX = {
 };
 export function sfx(name, arg) {
   if (!settings().sound) return;
-  try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); FX[name](arg); } catch { /* no audio here */ }
+  try { if (audio()) FX[name](arg); } catch { /* no audio here */ }
 }
