@@ -15,12 +15,26 @@ let have = null;
 const ready = (async () => { try { const r = await fetch(new URL('list.txt', DIR)); have = new Set(r.ok ? (await r.text()).match(/[a-z0-9]{8}/g) : []); } catch { have = new Set(); } })();
 export const hasVoice = () => !have || have.size > 0 || listVoices().length > 0;
 
+// iPhones treat page sound like a ringtone, so the silent switch mutes it. Ask to be treated like music instead.
+const session = globalThis.navigator?.audioSession, oldPhone = !session && /iP(hone|ad|od)|Macintosh.*Mobile/.test(globalThis.navigator?.userAgent || '');
+let quiet; // older iPhones have no such setting, but a silent sound file playing in the page does the same
+function likeMusic() {
+  try { if (session && session.type !== 'playback') session.type = 'playback'; } catch { /* not allowed here */ }
+  if (!oldPhone) return;
+  if (!quiet) { const n = 4000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), w = (at, t) => [...t].forEach((c, i) => (b[at + i] = c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); quiet = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); quiet.loop = true; }
+  if (quiet.paused) quiet.play()?.catch(() => {});
+}
 function audio() {
-  try { ctx ||= new (globalThis.AudioContext || globalThis.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch { /* no audio here */ }
+  try { ctx ||= new (globalThis.AudioContext || globalThis.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume()?.catch?.(() => {}); } catch { /* no audio here */ }
   return ctx;
 }
-// Browsers only allow sound after a click or a key, so wake it up on the first one.
-for (const ev of ['pointerdown', 'keydown']) globalThis.addEventListener?.(ev, audio, { capture: true, passive: true });
+// Browsers only allow sound after a tap or a key. Phones count the end of a tap, not its start, so listen for both.
+const wake = () => { likeMusic(); audio(); };
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) globalThis.addEventListener?.(ev, wake, { capture: true, passive: true });
+// A call, the lock screen or another app stops the sound, so start it again on the way back.
+globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.hidden) quiet?.pause(); else if (ctx) audio(); });
+// Waits a moment for the sound to be awake.
+async function awake() { for (let i = 0; i < 12 && audio()?.state !== 'running'; i++) await new Promise((go) => setTimeout(go, 50)); return ctx?.state === 'running'; }
 
 function load(name) {
   const old = cache.get(name); if (old) return old;
@@ -53,6 +67,7 @@ export function stretch(x, f, sr) {
 async function playLine(list, line, f, me, onWord) {
   const got = await Promise.all(list.map((c) => load(c.file)));
   if (me !== token) return false; if (got.some((g) => !g?.x.length)) return null;
+  const on = await awake(); if (me !== token) return false; if (!on) return null;
   const c = audio(), start = c.currentTime + 0.03, marks = []; let t = start, last;
   got.forEach((g, i) => {
     const x = Math.abs(f - 1) < 0.04 ? g.x : stretch(g.x, f, g.sr), buf = c.createBuffer(1, x.length, g.sr); buf.copyToChannel(x, 0);
